@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Мой сайт</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 700px; margin: 40px auto; padding: 0 16px; background: #f5f5f5; }
+    h1 { margin-bottom: 20px; }
+    form { display: flex; flex-direction: column; gap: 10px; background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+    input, textarea, button { padding: 10px; font-size: 16px; border-radius: 8px; border: 1px solid #ccc; }
+    button { background: #2563eb; color: #fff; border: none; cursor: pointer; }
+    button:hover { background: #1d4ed8; }
+    ul { list-style: none; padding: 0; margin-top: 24px; }
+    li { background: #fff; margin-bottom: 10px; padding: 14px 16px; border-radius: 10px; display: flex; justify-content: space-between; gap: 12px; }
+    .del { background: #ef4444; padding: 6px 10px; font-size: 14px; }
+    .meta { font-size: 12px; color: #777; margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <h1>Мой сайт</h1>
+
+  <form id="form">
+    <input id="title" placeholder="Название" required />
+    <textarea id="description" placeholder="Описание"></textarea>
+    <button type="submit">Добавить</button>
+  </form>
+
+  <ul id="list"></ul>
+
+  <script>
+    const form = document.getElementById('form');
+    const list = document.getElementById('list');
+
+    async function load() {
+      const res = await fetch('/api/items');
+      const items = await res.json();
+      list.innerHTML = items.map(i => `
+        <li>
+          <div>
+            <strong>${escapeHtml(i.title)}</strong>
+            <div>${escapeHtml(i.description)}</div>
+            <div class="meta">${i.created_at}</div>
+          </div>
+          <button class="del" onclick="removeItem(${i.id})">Удалить</button>
+        </li>
+      `).join('');
+    }
+
+    function escapeHtml(s) {
+      return (s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await fetch('/api/items', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: document.getElementById('title').value,
+          description: document.getElementById('description').value
+        })
+      });
+      form.reset();
+      load();
+    });
+
+    async function removeItem(id) {
+      await fetch('/api/items/' + id, { method: 'DELETE' });
+      load();
+    }
+
+    load();
+  </script>
+</body>
+</html>
